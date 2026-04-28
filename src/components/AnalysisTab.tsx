@@ -2,18 +2,43 @@ import React, { useMemo, useState } from "react";
 import type { TransportData } from "../types/transport";
 
 const weekdays = ["Dilluns", "Dimarts", "Dimecres", "Dijous", "Divendres", "Dissabte", "Diumenge"];
+const weekdaysShort = ["Dl", "Dt", "Dc", "Dj", "Dv", "Ds", "Dg"];
 
 interface Props {
     data: TransportData[];
 }
 
 const formatMonth = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+const formatLocalDateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const parseDdMmYyyy = (value: string) => {
+    const [dd, mm, yyyy] = value.split("/").map(Number);
+    if (!dd || !mm || !yyyy) return null;
+    return new Date(yyyy, mm - 1, dd);
+};
+const formatDdMmYyyyFromKey = (key: string) => {
+    const [yyyy, mm, dd] = key.split("-");
+    if (!yyyy || !mm || !dd) return key;
+    return `${dd}/${mm}/${yyyy}`;
+};
+const formatBarAxisLabel = (label: string, mode: 'week' | 'month') => {
+    if (mode === 'month') {
+        const [yyyy, mm] = label.split('-');
+        if (yyyy && mm) return `${mm}/${yyyy}`;
+        return label;
+    }
+
+    const weekMatch = label.match(/^(\d{4})-W(\d{2})$/);
+    if (weekMatch) {
+        const [, year, week] = weekMatch;
+        return `Set ${week}/${year}`;
+    }
+    return label;
+};
 
 export const AnalysisTab: React.FC<Props> = ({ data }) => {
     const [startDate, setStartDate] = useState<string>("");
     const [endDate, setEndDate] = useState<string>("");
     const [barViewMode, setBarViewMode] = useState<'week' | 'month'>('week');
-    const [timeseriesMode, setTimeseriesMode] = useState<'day' | 'weekday' | 'month'>('day');
 
     const getISOWeekStr = (d: Date) => {
         const target = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -31,15 +56,11 @@ export const AnalysisTab: React.FC<Props> = ({ data }) => {
         let end: Date | null = null;
 
         if (startDate) {
-            const parts = startDate.split('/');
-            if (parts.length === 3) {
-                start = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
-            }
+            start = parseDdMmYyyy(startDate);
         }
         if (endDate) {
-            const parts = endDate.split('/');
-            if (parts.length === 3) {
-                end = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
+            end = parseDdMmYyyy(endDate);
+            if (end) {
                 end.setHours(23, 59, 59, 999);
             }
         }
@@ -88,7 +109,7 @@ export const AnalysisTab: React.FC<Props> = ({ data }) => {
     const validationsByDay = useMemo(() => {
         const map = new Map<string, number>();
         filtered.forEach((entry) => {
-            const key = new Date(entry.date).toISOString().split("T")[0];
+            const key = formatLocalDateKey(new Date(entry.date));
             map.set(key, (map.get(key) || 0) + 1);
         });
         return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
@@ -101,7 +122,6 @@ export const AnalysisTab: React.FC<Props> = ({ data }) => {
     // Aggregated data for bar chart based on barViewMode
     const aggregatedBars = useMemo(() => {
         if (barViewMode === 'month') return tripsPerMonth.map(([m, c]) => [m, c]);
-        if (barViewMode === 'day') return validationsByDay.map(([d, c]) => [d, c]);
         // week mode
         const weekMap = new Map<string, number>();
         filtered.forEach((entry) => {
@@ -113,20 +133,6 @@ export const AnalysisTab: React.FC<Props> = ({ data }) => {
     }, [barViewMode, tripsPerMonth, validationsByDay, filtered]);
 
     const maxAggregatedBars = aggregatedBars.length ? Math.max(...aggregatedBars.map((c) => Number(c[1]) || 0)) : 1;
-
-    // Timeseries data for temporal chart
-    const timeseriesData = useMemo(() => {
-        if (timeseriesMode === 'weekday') {
-            return tripsPerWeekday.map((v, i) => ({ label: weekdays[i].slice(0, 3), value: v }));
-        }
-        if (timeseriesMode === 'month') {
-            return tripsPerMonth.map(([m, c]) => ({ label: m, value: c }));
-        }
-        // day mode
-        return validationsByDay.map(([d, c]) => ({ label: d, value: c }));
-    }, [timeseriesMode, tripsPerWeekday, tripsPerMonth, validationsByDay]);
-
-    const maxTimeseries = timeseriesData.length ? Math.max(...timeseriesData.map(d => d.value)) : 1;
 
     const totals = filtered.length;
     const daysSpan = useMemo(() => {
@@ -143,194 +149,143 @@ export const AnalysisTab: React.FC<Props> = ({ data }) => {
     const avgMonthly = +(totals / months).toFixed(2);
 
     const maxHeat = Math.max(...heatmap.flat(), 1);
+    const sectionCardClass = "p-5 md:p-6 bg-gradient-to-br from-[#86c04d]/10 to-[#009889]/10 rounded-lg border border-[#86c04d]/20";
 
     // Render bar chart
     const renderBarChart = () => {
         if (aggregatedBars.length === 0) return <div className="text-gray-500 py-8">No hi ha dades</div>;
 
-        const chartHeight = 160;
-        const barWidth = Math.max(8, Math.min(50, 1200 / aggregatedBars.length));
-        const chartWidth = barWidth * aggregatedBars.length + 60;
+        const chartHeight = 180;
+        const barWidth = Math.max(16, Math.min(52, 1200 / aggregatedBars.length));
+        const chartWidth = Math.max(560, barWidth * aggregatedBars.length + 64);
 
         return (
-            <div className="flex gap-4 items-start">
-                {/* Y-axis labels */}
-                <div className="flex flex-col justify-between text-sm text-gray-600" style={{ width: 50, height: chartHeight + 20 }}>
-                    <div>{Math.round(maxAggregatedBars)}</div>
-                    <div>{Math.round(maxAggregatedBars / 2)}</div>
-                    <div>0</div>
-                </div>
-                {/* Chart container */}
-                <div className="flex-1 overflow-x-auto">
-                    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: chartHeight, width: chartWidth, paddingRight: 20 }}>
-                        {aggregatedBars.map(([label, count], idx) => {
-                            const num = Number(count) || 0;
-                            const barHeight = Math.max(4, (num / Math.max(maxAggregatedBars, 1)) * chartHeight);
-                            return (
-                                <div key={`${label}-${idx}`} className="flex flex-col items-center" style={{ width: barWidth }}>
-                                    <div className="text-xs text-gray-700 mb-1" style={{ minHeight: 16 }}>{num}</div>
-                                    <div
-                                        title={`${label}: ${num}`}
-                                        style={{
-                                            height: barHeight,
-                                            width: barWidth - 4,
-                                            background: '#009889',
-                                            borderRadius: 2,
-                                        }}
-                                    />
-                                </div>
-                            );
-                        })}
+            <div className="w-full overflow-x-auto pb-2">
+                <div className="flex min-w-[560px] gap-3 items-start">
+                    {/* Y-axis labels */}
+                    <div className="flex flex-col justify-between text-xs md:text-sm text-gray-600" style={{ width: 44, height: chartHeight + 20 }}>
+                        <div>{Math.round(maxAggregatedBars)}</div>
+                        <div>{Math.round(maxAggregatedBars / 2)}</div>
+                        <div>0</div>
                     </div>
-                    {/* X-axis labels - angled to prevent overlap */}
-                    <svg style={{ width: chartWidth, height: 60, marginTop: 8, paddingRight: 20 }}>
-                        {aggregatedBars.map(([label], idx) => {
-                            const x = (barWidth / 2) + idx * barWidth;
-                            const labelText = label.length > 10 ? `${label.slice(0, 9)}...` : label;
-                            return (
-                                <g key={`label-${idx}`}>
-                                    <text
-                                        x={x}
-                                        y={15}
-                                        fontSize="11"
-                                        fill="#666"
-                                        textAnchor="start"
-                                        transform={`rotate(45 ${x} 15)`}
-                                        style={{ pointerEvents: 'none' }}
-                                    >
-                                        {labelText}
-                                    </text>
-                                </g>
-                            );
-                        })}
-                    </svg>
+                    {/* Chart container */}
+                    <div className="flex-1 min-w-0">
+                        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: chartHeight, width: chartWidth, paddingRight: 16 }}>
+                            {aggregatedBars.map(([label, count], idx) => {
+                                const num = Number(count) || 0;
+                                const barHeight = Math.max(4, (num / Math.max(maxAggregatedBars, 1)) * chartHeight);
+                                return (
+                                    <div key={`${label}-${idx}`} className="flex flex-col items-center" style={{ width: barWidth }}>
+                                        <div className="text-[11px] md:text-xs text-gray-700 mb-1 leading-none" style={{ minHeight: 14 }}>{num}</div>
+                                        <div
+                                            title={`${label}: ${num}`}
+                                            style={{
+                                                height: barHeight,
+                                                width: barWidth - 4,
+                                                background: '#009889',
+                                                borderRadius: 2,
+                                            }}
+                                        />
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        {/* X-axis labels - angled to prevent overlap */}
+                        <svg style={{ width: chartWidth, height: 64, marginTop: 8, paddingRight: 16 }}>
+                            {aggregatedBars.map(([label], idx) => {
+                                const x = (barWidth / 2) + idx * barWidth;
+                                const labelStr = String(label);
+                                const normalizedLabel = formatBarAxisLabel(labelStr, barViewMode);
+                                const labelText = normalizedLabel.length > 10 ? `${normalizedLabel.slice(0, 9)}...` : normalizedLabel;
+                                return (
+                                    <g key={`label-${idx}`}>
+                                        <text
+                                            x={x}
+                                            y={15}
+                                            fontSize="10"
+                                            fill="#666"
+                                            textAnchor="start"
+                                            transform={`rotate(45 ${x} 15)`}
+                                            style={{ pointerEvents: 'none' }}
+                                        >
+                                            {labelText}
+                                        </text>
+                                    </g>
+                                );
+                            })}
+                        </svg>
+                    </div>
                 </div>
-            </div>
-        );
-    };
-
-    // Render temporal chart with SVG
-    const renderTimeseries = () => {
-        if (timeseriesData.length === 0) return <div className="text-gray-500 py-8">No hi ha dades</div>;
-
-        const svgWidth = Math.max(400, timeseriesData.length * 8);
-        const svgHeight = 240;
-        const margin = { top: 10, bottom: 30, left: 50, right: 20 };
-        const plotWidth = svgWidth - margin.left - margin.right;
-        const plotHeight = svgHeight - margin.top - margin.bottom;
-
-        const stepX = plotWidth / Math.max(timeseriesData.length - 1, 1);
-        const path = timeseriesData
-            .map((d, i) => {
-                const x = margin.left + i * stepX;
-                const y = margin.top + plotHeight - (d.value / Math.max(maxTimeseries, 1)) * plotHeight;
-                return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
-            })
-            .join(' ');
-
-        return (
-            <div className="overflow-x-auto">
-                <svg width={svgWidth} height={svgHeight} style={{ border: '1px solid #e5e7eb' }}>
-                    {/* Axes */}
-                    <line x1={margin.left} y1={margin.top} x2={margin.left} y2={svgHeight - margin.bottom} stroke="#ccc" strokeWidth={1} />
-                    <line x1={margin.left} y1={svgHeight - margin.bottom} x2={svgWidth - margin.right} y2={svgHeight - margin.bottom} stroke="#ccc" strokeWidth={1} />
-
-                    {/* Y-axis labels & grid */}
-                    {[0, 0.5, 1].map((val, i) => {
-                        const y = margin.top + plotHeight * (1 - val);
-                        const yVal = Math.round(val * maxTimeseries);
-                        return (
-                            <g key={`y-${i}`}>
-                                <line x1={margin.left - 4} y1={y} x2={margin.left} y2={y} stroke="#999" strokeWidth={1} />
-                                <text x={margin.left - 8} y={y + 4} fontSize="11" fill="#666" textAnchor="end">
-                                    {yVal}
-                                </text>
-                                <line x1={margin.left} y1={y} x2={svgWidth - margin.right} y2={y} stroke="#f0f0f0" strokeWidth={1} strokeDasharray="2,2" />
-                            </g>
-                        );
-                    })}
-
-                    {/* Line path */}
-                    <path d={path} fill="none" stroke="#009889" strokeWidth={2} />
-
-                    {/* Data points */}
-                    {timeseriesData.map((d, i) => {
-                        const x = margin.left + i * stepX;
-                        const y = margin.top + plotHeight - (d.value / Math.max(maxTimeseries, 1)) * plotHeight;
-                        return <circle key={`point-${i}`} cx={x} cy={y} r={3} fill="#009889" />;
-                    })}
-
-                    {/* X-axis labels (sparse) */}
-                    {timeseriesData.map((d, i) => {
-                        if (timeseriesData.length > 30 && i % Math.ceil(timeseriesData.length / 10) !== 0) return null;
-                        const x = margin.left + i * stepX;
-                        return (
-                            <text key={`label-${i}`} x={x} y={svgHeight - margin.bottom + 15} fontSize="11" fill="#666" textAnchor="middle">
-                                {d.label.length > 10 ? `${d.label.slice(0, 8)}...` : d.label}
-                            </text>
-                        );
-                    })}
-                </svg>
             </div>
         );
     };
 
     return (
-        <div className="space-y-6">
+        <div className="max-w-6xl mx-auto space-y-6">
             {/* Date filters */}
-            <div className="flex gap-4 items-end">
-                <div>
-                    <label className="block text-sm font-medium text-gray-700">Data inicial</label>
-                    <input
-                        type="text"
-                        placeholder="dd/mm/yyyy"
-                        value={startDate}
-                        onChange={(e) => {
-                            const val = e.target.value.replace(/\D/g, '');
-                            let formatted = '';
-                            if (val.length > 0) formatted = val.slice(0, 2);
-                            if (val.length > 2) formatted += '/' + val.slice(2, 4);
-                            if (val.length > 4) formatted += '/' + val.slice(4, 8);
-                            if (formatted.length <= 10) setStartDate(formatted);
-                        }}
-                        className="mt-1 p-2 border rounded w-32"
-                    />
-                </div>
-                <div>
-                    <label className="block text-sm font-medium text-gray-700">Data final</label>
-                    <input
-                        type="text"
-                        placeholder="dd/mm/yyyy"
-                        value={endDate}
-                        onChange={(e) => {
-                            const val = e.target.value.replace(/\D/g, '');
-                            let formatted = '';
-                            if (val.length > 0) formatted = val.slice(0, 2);
-                            if (val.length > 2) formatted += '/' + val.slice(2, 4);
-                            if (val.length > 4) formatted += '/' + val.slice(4, 8);
-                            if (formatted.length <= 10) setEndDate(formatted);
-                        }}
-                        className="mt-1 p-2 border rounded w-32"
-                    />
-                </div>
-                <div className="ml-auto">
-                    <button onClick={() => { setStartDate(""); setEndDate(""); }} className="px-4 py-2 bg-gray-200 rounded text-sm hover:bg-gray-300">Restableix</button>
+            <div className={`${sectionCardClass}`}>
+                <div className="flex flex-col md:flex-row md:items-end gap-4 md:gap-6">
+                    <div className="w-full md:w-auto">
+                        <label className="block text-sm font-medium text-gray-700">Data inicial</label>
+                        <input
+                            type="text"
+                            placeholder="dd/mm/yyyy"
+                            value={startDate}
+                            onChange={(e) => {
+                                const val = e.target.value.replace(/\D/g, '');
+                                let formatted = '';
+                                if (val.length > 0) formatted = val.slice(0, 2);
+                                if (val.length > 2) formatted += '/' + val.slice(2, 4);
+                                if (val.length > 4) formatted += '/' + val.slice(4, 8);
+                                if (formatted.length <= 10) setStartDate(formatted);
+                            }}
+                            className="mt-1 p-2 border border-gray-300 rounded-lg w-full md:w-36 text-sm focus:outline-none focus:ring-2 focus:ring-[#009889]/30"
+                        />
+                    </div>
+                    <div className="w-full md:w-auto">
+                        <label className="block text-sm font-medium text-gray-700">Data final</label>
+                        <input
+                            type="text"
+                            placeholder="dd/mm/yyyy"
+                            value={endDate}
+                            onChange={(e) => {
+                                const val = e.target.value.replace(/\D/g, '');
+                                let formatted = '';
+                                if (val.length > 0) formatted = val.slice(0, 2);
+                                if (val.length > 2) formatted += '/' + val.slice(2, 4);
+                                if (val.length > 4) formatted += '/' + val.slice(4, 8);
+                                if (formatted.length <= 10) setEndDate(formatted);
+                            }}
+                            className="mt-1 p-2 border border-gray-300 rounded-lg w-full md:w-36 text-sm focus:outline-none focus:ring-2 focus:ring-[#009889]/30"
+                        />
+                    </div>
+                    <div className="md:ml-auto w-full md:w-auto">
+                        <button
+                            onClick={() => { setStartDate(""); setEndDate(""); }}
+                            className="w-full md:w-auto px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 transition"
+                        >
+                            Restableix
+                        </button>
+                    </div>
                 </div>
             </div>
 
             {/* Heatmap - full width */}
-            <div className="p-4 bg-white rounded shadow">
-                <h3 className="font-semibold mb-3">Heatmap (Dia × Hora)</h3>
-                <div className="overflow-auto">
+            <div className={sectionCardClass}>
+                <h3 className="text-lg md:text-xl font-semibold text-gray-800 mb-3">Heatmap (dia × hora)</h3>
+                <div className="w-full overflow-x-auto pb-2">
                     <div className="text-xs text-gray-600 mb-2">Intensitat segons nombre de validacions</div>
-                    <div className="grid gap-1 w-full" style={{ gridTemplateColumns: `140px repeat(24, minmax(0, 1fr))` }}>
+                    <div
+                        className="grid gap-1 min-w-[760px]"
+                        style={{ gridTemplateColumns: `120px repeat(24, minmax(24px, 1fr))` }}
+                    >
                         <div />
                         {Array.from({ length: 24 }).map((_, h) => (
-                            <div key={`h-${h}`} className="text-xs text-center text-gray-600">{h}</div>
+                            <div key={`h-${h}`} className="text-[10px] md:text-xs text-center text-gray-600">{h}</div>
                         ))}
                         {heatmap.map((row, d) => (
                             <React.Fragment key={`r-${d}`}>
-                                <div className="text-sm font-medium flex items-center" style={{ paddingLeft: 8 }}>{weekdays[d]}</div>
+                                <div className="text-xs md:text-sm font-medium flex items-center pl-2 text-gray-700">{weekdays[d]}</div>
                                 {row.map((val, h) => {
                                     const intensity = val / maxHeat;
                                     const bg = `rgba(0,152,137,${0.12 + 0.88 * intensity})`;
@@ -339,9 +294,9 @@ export const AnalysisTab: React.FC<Props> = ({ data }) => {
                                             key={`cell-${d}-${h}`}
                                             title={`${val} validacions`}
                                             className="rounded-sm cursor-pointer hover:shadow-sm transition"
-                                            style={{ background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 36 }}
+                                            style={{ background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 28 }}
                                         >
-                                            {val > 0 ? <span className="text-xs font-medium text-white">{val}</span> : null}
+                                            {val > 0 ? <span className="text-[10px] md:text-xs font-medium text-white">{val}</span> : null}
                                         </div>
                                     );
                                 })}
@@ -352,19 +307,19 @@ export const AnalysisTab: React.FC<Props> = ({ data }) => {
             </div>
 
             {/* Main bar chart - full width */}
-            <div className="p-4 bg-white rounded shadow">
-                <h3 className="font-semibold mb-3">Viatges per periode (selecciona visualització)</h3>
+            <div className={sectionCardClass}>
+                <h3 className="text-lg md:text-xl font-semibold text-gray-800 mb-3">Viatges per període (selecciona visualització)</h3>
 
-                <div className="flex gap-2 mb-4">
+                <div className="flex flex-wrap gap-2 mb-4">
                     <button
                         onClick={() => setBarViewMode('week')}
-                        className={`px-4 py-2 rounded text-sm font-medium transition ${barViewMode === 'week' ? 'bg-[#009889] text-white shadow' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition ${barViewMode === 'week' ? 'bg-[#009889] text-white shadow-sm' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'}`}
                     >
                         Per setmana
                     </button>
                     <button
                         onClick={() => setBarViewMode('month')}
-                        className={`px-4 py-2 rounded text-sm font-medium transition ${barViewMode === 'month' ? 'bg-[#009889] text-white shadow' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition ${barViewMode === 'month' ? 'bg-[#009889] text-white shadow-sm' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'}`}
                     >
                         Per mes
                     </button>
@@ -375,37 +330,37 @@ export const AnalysisTab: React.FC<Props> = ({ data }) => {
 
             {/* Stats and Weekday sidebar */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="p-4 bg-white rounded shadow">
-                    <h4 className="font-semibold mb-4">Mitjanes</h4>
-                    <div className="grid grid-cols-3 gap-4 text-center mb-6">
+                <div className={sectionCardClass}>
+                    <h4 className="text-lg md:text-xl font-semibold text-gray-800 mb-4">Mitjanes</h4>
+                    <div className="grid grid-cols-3 gap-3 md:gap-4 text-center mb-6">
                         <div>
-                            <div className="text-3xl font-bold text-[#009889]">{avgDaily}</div>
+                            <div className="text-2xl md:text-3xl font-bold text-[#009889]">{avgDaily}</div>
                             <div className="text-xs text-gray-500 mt-1">Diària</div>
                         </div>
                         <div>
-                            <div className="text-3xl font-bold text-[#009889]">{avgWeekly}</div>
+                            <div className="text-2xl md:text-3xl font-bold text-[#009889]">{avgWeekly}</div>
                             <div className="text-xs text-gray-500 mt-1">Setmanal</div>
                         </div>
                         <div>
-                            <div className="text-3xl font-bold text-[#009889]">{avgMonthly}</div>
+                            <div className="text-2xl md:text-3xl font-bold text-[#009889]">{avgMonthly}</div>
                             <div className="text-xs text-gray-500 mt-1">Mensual</div>
                         </div>
                     </div>
 
-                    <h4 className="font-semibold mb-3">Viatges per dia de la setmana</h4>
-                    <div className="flex gap-2 items-end h-40">
+                    <h4 className="text-base md:text-lg font-semibold text-gray-800 mb-3">Viatges per dia de la setmana</h4>
+                    <div className="flex gap-1.5 md:gap-2 items-end h-36 md:h-40">
                         {(() => {
                             const maxWeekday = Math.max(...tripsPerWeekday, 1);
                             return tripsPerWeekday.map((v, i) => {
                                 const h = Math.round((v / maxWeekday) * 100);
                                 return (
                                     <div key={i} className="flex-1 text-center">
-                                        <div className="text-sm font-medium text-gray-700 mb-1">{v}</div>
+                                        <div className="text-xs md:text-sm font-medium text-gray-700 mb-1">{v}</div>
                                         <div
                                             className="mx-auto bg-[#009889] rounded-sm transition hover:opacity-80"
                                             style={{ height: `${Math.max(h, 8)}px`, width: '100%' }}
                                         />
-                                        <div className="text-xs text-gray-600 mt-2 font-medium">{weekdays[i].slice(0, 3)}</div>
+                                        <div className="text-[10px] md:text-xs text-gray-600 mt-2 font-medium">{weekdaysShort[i]}</div>
                                     </div>
                                 );
                             });
@@ -413,22 +368,21 @@ export const AnalysisTab: React.FC<Props> = ({ data }) => {
                     </div>
                 </div>
 
-                <div className="p-4 bg-white rounded shadow">
-                    <h4 className="font-semibold mb-4">Top 5 dies amb més viatges</h4>
+                <div className={sectionCardClass}>
+                    <h4 className="text-lg md:text-xl font-semibold text-gray-800 mb-4">Top 5 dies amb més viatges</h4>
                     {topDays.length === 0 ? (
                         <div className="text-gray-500 text-center py-8">No hi ha dades</div>
                     ) : (
                         <ol className="space-y-2">
                             {topDays.map(([date, count], i) => {
-                                const d = new Date(date);
-                                const label = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+                                const label = formatDdMmYyyyFromKey(date);
                                 return (
-                                    <li key={date} className="flex items-center justify-between p-2 bg-gray-50 rounded hover:bg-gray-100 transition">
-                                        <span className="text-sm">
+                                    <li key={date} className="flex items-center justify-between p-2.5 bg-white/70 border border-[#86c04d]/10 rounded-md hover:bg-white transition">
+                                        <span className="text-sm md:text-base">
                                             <span className="font-bold text-[#009889] mr-3">#{i + 1}</span>
                                             <span className="text-gray-700">{label}</span>
                                         </span>
-                                        <span className="font-semibold bg-[#009889] text-white px-3 py-1 rounded text-sm">{count}</span>
+                                        <span className="font-semibold bg-[#009889] text-white px-3 py-1 rounded text-xs md:text-sm">{count}</span>
                                     </li>
                                 );
                             })}
