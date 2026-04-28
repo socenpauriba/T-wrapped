@@ -1,13 +1,6 @@
 import React from 'react';
-
 import { Tooltip } from 'react-tooltip';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Type definitions outdated, squareSize not included
-import CalendarHeatmapOriginal from 'react-calendar-heatmap';
-
-const Heatmap: any = CalendarHeatmapOriginal;
 import { CalendarDays } from 'lucide-react';
-import 'react-calendar-heatmap/dist/styles.css';
 
 // Data point type
 export interface CalendarDay {
@@ -33,135 +26,120 @@ const ValidationsCalendar: React.FC<ValidationsCalendarProps> = ({ data }) => {
   const years: number[] = [];
   for (let y = firstYear; y <= lastYear; y += 1) years.push(y);
 
-  // Fixed tile and SVG width for all years
-  const SQUARE = 12;
-  const GUTTER = 2;
-  const TOTAL_WEEKS = 53; // always 53 weeks for visual consistency
-  const FIXED_WIDTH = TOTAL_WEEKS * (SQUARE + GUTTER);
-
-
   const renderHeatmap = (year: number) => {
-    const yearStart = new Date(year, 0, 1);
-    const yearEnd = new Date(year, 11, 31);
+    const SQUARE = 12;
+    const GUTTER = 2;
+    const CELL = SQUARE + GUTTER;
+    const DAY_LABEL_W = 22;
+    const MONTH_LABEL_H = 16;
+
+    const monthLabels = ["Gen", "Feb", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Des"];
+    const weekdayAbbrv = ["Dl", "Dt", "Dc", "Dj", "Dv", "Ds", "Dg"];
 
     const dataMap = new Map(data.map(d => [d.date, d.count]));
 
-    const fullYearData: CalendarDay[] = [];
-    for (let d = new Date(yearStart); d <= yearEnd; d.setDate(d.getDate() + 1)) {
-      const isoDate = d.toISOString().slice(0, 10);
-      fullYearData.push({
-        date: isoDate,
-        count: dataMap.get(isoDate) || 0,
-      });
+    // Grid start: Monday of the week containing Jan 1 (setmanes comencen en dilluns)
+    const jan1 = new Date(year, 0, 1);
+    const gridStart = new Date(jan1);
+    gridStart.setDate(gridStart.getDate() - ((gridStart.getDay() + 6) % 7));
+
+    // Grid end: Sunday of the week containing Dec 31
+    const dec31 = new Date(year, 11, 31);
+    const gridEnd = new Date(dec31);
+    const mondayBased = (dec31.getDay() + 6) % 7;
+    gridEnd.setDate(gridEnd.getDate() + ((6 - mondayBased + 7) % 7));
+
+    type GridCell = { key: string; count: number; col: number; row: number; inYear: boolean; dd: string; mm: string; yyyy: string };
+    const cells: GridCell[] = [];
+    const monthPositions: { label: string; col: number }[] = [];
+    let prevMonth = -1;
+
+    const cur = new Date(gridStart);
+    let col = 0, row = 0;
+    while (cur <= gridEnd) {
+      const yyyy = String(cur.getFullYear());
+      const mm = String(cur.getMonth() + 1).padStart(2, '0');
+      const dd = String(cur.getDate()).padStart(2, '0');
+      const key = `${yyyy}-${mm}-${dd}`;
+      const inYear = cur.getFullYear() === year;
+      const count = dataMap.get(key) || 0;
+
+      if (inYear && cur.getMonth() !== prevMonth) {
+        // Place label at this column, or next column if mid-column to avoid overlap
+        monthPositions.push({ label: monthLabels[cur.getMonth()], col: row === 0 ? col : col + 1 });
+        prevMonth = cur.getMonth();
+      }
+
+      cells.push({ key, count, col, row, inYear, dd, mm, yyyy });
+      row++;
+      if (row === 7) { row = 0; col++; }
+      cur.setDate(cur.getDate() + 1);
     }
 
-    // Adjust start to previous Monday and end to next Sunday so weeks display Monday..Sunday
-    const adjustedStart = new Date(yearStart);
-    // move back to Monday (getDay: 0=Sun..6=Sat). If yearStart is Monday (1) leave it.
-    const back = (adjustedStart.getDay() + 6) % 7; // 0 if Monday
-    adjustedStart.setDate(adjustedStart.getDate() - back);
+    const totalCols = row === 0 ? col : col + 1;
+    const svgWidth = DAY_LABEL_W + totalCols * CELL;
+    const svgHeight = MONTH_LABEL_H + 7 * CELL;
 
-    const adjustedEnd = new Date(yearEnd);
-    const forward = (7 - ((adjustedEnd.getDay() + 6) % 7) - 1);
-    adjustedEnd.setDate(adjustedEnd.getDate() + forward);
-
-    // Calculate month boundaries (week number where each month starts/ends)
-    const monthBoundaries: { start: number; end: number }[] = [];
-    for (let m = 0; m < 12; m++) {
-      const monthStart = new Date(year, m, 1);
-      const monthEnd = new Date(year, m + 1, 0);
-
-      // Calculate week number for start and end
-      const getWeekNum = (d: Date) => {
-        const target = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-        const dayNr = (target.getUTCDay() + 6) % 7;
-        target.setUTCDate(target.getUTCDate() - dayNr + 3);
-        const firstThursday = target.valueOf();
-        const yearStart2 = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
-        return Math.floor((firstThursday - yearStart2.valueOf()) / (7 * 24 * 60 * 60 * 1000)) + 1;
-      };
-
-      monthBoundaries.push({
-        start: getWeekNum(monthStart),
-        end: getWeekNum(monthEnd),
-      });
-    }
-
-    const monthLabels = ["Gen", "Feb", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Des"];
+    const colorForCount = (count: number, inYear: boolean): string => {
+      if (!inYear || count === 0) return '#ebedf0';
+      if (count === 1) return '#9be9a8';
+      if (count === 2) return '#40c463';
+      if (count === 3) return '#30a14e';
+      return '#216e39';
+    };
 
     return (
-      <div key={year} className="mb-8">
+      <div key={year} className="mb-8 overflow-x-auto">
         {years.length > 1 && (
-          <h4 className="text-lg font-semibold text-gray-700 mb-4">{year}</h4>
+          <h4 className="text-lg font-semibold text-gray-700 mb-2">{year}</h4>
         )}
-        <div className="relative" style={{ width: FIXED_WIDTH }}>
-          <Heatmap
-            squareSize={SQUARE}
-            gutterSize={GUTTER}
-            svgProps={{ width: FIXED_WIDTH, height: 90 }}
-            showWeekdayLabels
-            weekdayLabels={["Dl", "Dt", "Dc", "Dj", "Dv", "Ds", "Dg"]}
-            monthLabels={[]}
-            startDate={adjustedStart}
-            endDate={adjustedEnd}
-            values={fullYearData as any}
-            tooltipDataAttrs={(value: any) => {
-              if (!value || !value.date) {
-                return { 'data-tooltip-id': 'cal-tip', 'data-tooltip-content': '' };
-              }
-              const dateObj = new Date(value.date);
-              const day = dateObj.getDate();
-              const monthNames = ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"];
-              const monthName = monthNames[dateObj.getMonth()];
-              const count = value.count || 0;
-
-              return {
-                'data-tooltip-id': 'cal-tip',
-                'data-tooltip-content': `${count === 0 ? 'Sense validacions' : count + ' validacions'} el ${day} de ${monthName}`,
-              } as { [key: string]: string };
-            }}
-            classForValue={(value: any) => {
-              if (!value || value.count === 0) return 'color-empty';
-              const level = Math.min(4, value.count);
-              return `color-scale-${level}`;
-            }}
-          />
-          {/* Month separators */}
-          <svg
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: FIXED_WIDTH,
-              height: 90,
-              pointerEvents: 'none'
-            }}
-          >
-            {monthBoundaries.slice(0, -1).map((_, idx) => {
-              const nextMonth = monthBoundaries[idx + 1];
-              const weekPos = nextMonth.start - 1;
-              const x = 28 + weekPos * (SQUARE + GUTTER);
-              return (
-                <line
-                  key={`sep-${idx}`}
-                  x1={x}
-                  y1={0}
-                  x2={x}
-                  y2={90}
-                  stroke="#ccc"
-                  strokeWidth={1}
-                  opacity={0.5}
-                />
-              );
-            })}
-          </svg>
-        </div>
-        {/* Month labels */}
-        <div className="flex justify-between text-xs text-gray-600 mt-1 px-7" style={{ width: FIXED_WIDTH }}>
-          {monthLabels.map((label) => (
-            <span key={label}>{label}</span>
+        <svg width={svgWidth} height={svgHeight} style={{ display: 'block' }}>
+          {/* Month labels */}
+          {monthPositions.map(({ label, col: c }) => (
+            <text key={label} x={DAY_LABEL_W + c * CELL} y={11} fontSize={10} fill="#4b5563">
+              {label}
+            </text>
           ))}
-        </div>
+          {/* Weekday labels – odd rows only (Dt, Dj, Ds) to avoid cramping */}
+          {weekdayAbbrv.map((label, i) =>
+            i % 2 === 1 ? (
+              <text
+                key={label}
+                x={DAY_LABEL_W - 3}
+                y={MONTH_LABEL_H + i * CELL + SQUARE - 1}
+                fontSize={9}
+                fill="#6b7280"
+                textAnchor="end"
+              >
+                {label}
+              </text>
+            ) : null
+          )}
+          {/* Cells – fila 0 = Dilluns, fila 6 = Diumenge */}
+          {cells.map(({ key, count, col: c, row: r, inYear, dd, mm, yyyy }) => {
+            const tip = inYear
+              ? (count === 0
+                ? `Sense validacions el ${dd}/${mm}/${yyyy}`
+                : `${count} ${count === 1 ? 'validació' : 'validacions'} el ${dd}/${mm}/${yyyy}`)
+              : '';
+            return (
+              <rect
+                key={key}
+                x={DAY_LABEL_W + c * CELL}
+                y={MONTH_LABEL_H + r * CELL}
+                width={SQUARE}
+                height={SQUARE}
+                rx={2}
+                fill={colorForCount(count, inYear)}
+                stroke={inYear ? '#cbd5e1' : 'none'}
+                strokeWidth={0.5}
+                data-tooltip-id="cal-tip"
+                data-tooltip-content={tip}
+                style={{ cursor: inYear && count > 0 ? 'pointer' : 'default' }}
+              />
+            );
+          })}
+        </svg>
       </div>
     );
   };
@@ -173,7 +151,7 @@ const ValidationsCalendar: React.FC<ValidationsCalendarProps> = ({ data }) => {
         <span className="text-xl md:text-2xl font-semibold text-gray-800">Calendari de Validacions</span>
       </h3>
       {years.map(renderHeatmap)}
-      <Tooltip id="cal-tip" delayShow={0} />
+      <Tooltip id="cal-tip" delayShow={150} place="top" />
     </div>
   );
 };
