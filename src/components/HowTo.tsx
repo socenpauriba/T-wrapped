@@ -1,84 +1,105 @@
-import React from 'react';
-import { LogIn, CreditCard, FileSpreadsheet, Download } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, ChevronDown, Upload, X } from 'lucide-react';
+import { campaignYear, periods } from '../utils/dates';
 
-export const HowTo: React.FC = () => {
-  const steps = [
-    {
-      icon: <LogIn className="w-6 h-6" />,
-      title: "Inicia sessió",
-      description: "Accedeix a l'àrea personal de T-mobilitat",
-      link: "https://t-mobilitat.atm.cat/web/t-mobilitat/area-personal/llistat-de-suports"
-    },
-    {
-      icon: <FileSpreadsheet className="w-6 h-6" />,
-      title: "Històric",
-      description: "A 'Accions', selecciona 'Històric de moviments de suport'"
-    },
-    {
-      icon: <Download className="w-6 h-6" />,
-      title: "Descarrega",
-      description: "Selecciona període i 'Validació d'entrada', després descarrega en Excel"
-    }
-  ];
-
+export function HowTo({ close, upload }: { close: () => void; upload: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  const now = new Date();
+  const current = now.getFullYear();
+  const [year, setYear] = useState(campaignYear(now));
+  const parts = periods(year, now);
   return (
-    <div className="w-full mt-12">
-      <h2 className="text-xl font-bold text-center mb-8 text-gray-800">
-        Com obtenir el teu històric de viatges?
-      </h2>
-      
-      <div className="flex justify-center">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-4xl">
-        {steps.map((step, index) => (
-          <div 
-            key={index}
-            className="relative bg-gradient-to-br from-[#86c04d]/5 to-[#009889]/5
-                     rounded-xl p-6 border border-[#86c04d]/10"
-          >
-            {/* Connection line for desktop */}
-            {index < steps.length - 1 && (
-              <div className="hidden md:block absolute top-1/2 -right-3 w-6 h-0.5 bg-gradient-to-r from-[#86c04d] to-[#009889]" />
-            )}
-            
-            {/* Connection line for mobile */}
-            {index < steps.length - 1 && (
-              <div className="md:hidden absolute left-1/2 -bottom-3 w-0.5 h-6 bg-gradient-to-b from-[#86c04d] to-[#009889]" />
-            )}
-            
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="w-16 h-16 rounded-full bg-gradient-to-r from-[#86c04d] to-[#009889]
-                          flex items-center justify-center shadow-md">
-                <div className="text-white">
-                  {step.icon}
-                </div>
-              </div>
-              
-              <div>
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">
-                  {step.title}
-                </h3>
-                
-                <p className="text-gray-600 text-sm">
-                  {step.description}
-                </p>
-                
-                {step.link && (
-                  <a
-                    href={step.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block mt-4 text-sm text-[#009889] hover:text-[#86c04d]
-                             transition-colors duration-200"
-                  >
-                    Visitar →
-                  </a>
-                )}
-              </div>
-            </div>
+    <dialog
+      ref={ref}
+      className="guide-dialog"
+      aria-labelledby="how-title"
+      onCancel={close}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+    >
+      <div className="guide">
+        <button className="round close" aria-label="Tanca les instruccions" onClick={close}>
+          <X size={20} />
+        </button>
+        <h2 id="how-title">Com baixar les dades</h2>
+        <ol>
+          <li>
+            Entra a l’àrea personal de la <span>T-Mobilitat</span> i tria el teu suport, sigui la
+            targeta o el mòbil.
+          </li>
+          <li>
+            A <b>Accions</b>, obre <b>Històric de moviments de suport</b>.
+          </li>
+          <li>
+            Tria <b>Validació d’entrada</b> com a tipus d’operació, indica les dates i baixa les
+            dades en format <b>Excel</b> (.xls o .xlsx).
+          </li>
+        </ol>
+        <p>
+          El web pot anar molt lent. Si tens molts viatges, pot ser que no puguis baixar-los tots de
+          cop. Et recomanem dividir l’any en tres parts i baixar un fitxer per període.
+        </p>
+        <div className="period-heading">
+          <label htmlFor="guide-year">Períodes de descàrrega</label>
+          <div className="year-select">
+            <select
+              id="guide-year"
+              aria-label="Any de les validacions"
+              value={year}
+              onChange={(event) => setYear(Number(event.target.value))}
+            >
+              {Array.from({ length: Math.max(3, current - 2024 + 1) }, (_, i) => current - i).map(
+                (y) => (
+                  <option key={y}>{y}</option>
+                )
+              )}
+            </select>
+            <ChevronDown size={17} />
           </div>
-        ))}
+        </div>
+        <table className="period-table">
+          <thead>
+            <tr>
+              <th>Fitxer</th>
+              <th>Data d’inici</th>
+              <th>Data final</th>
+            </tr>
+          </thead>
+          <tbody>
+            {parts.map(([from, to], i) => (
+              <tr key={from}>
+                <th scope="row">Fitxer {i + 1}</th>
+                <td>{from}</td>
+                <td>{to}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          Per comparar anys, repeteix aquests passos per a cada any. El web de la T-Mobilitat
+          s’obrirà en una altra pestanya. Torna aquí i puja els fitxers tots alhora o d’un en un.
+        </p>
+        <div className="guide-actions">
+          <a
+            className="primary"
+            href="https://t-mobilitat.atm.cat/web/t-mobilitat/area-personal/llistat-de-suports"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ves a la T-Mobilitat <ArrowUpRight size={20} />
+          </a>
+          <button className="example" onClick={upload}>
+            <Upload size={19} />
+            Puja els fitxers
+          </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
-};
+}

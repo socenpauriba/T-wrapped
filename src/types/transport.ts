@@ -1,22 +1,41 @@
-export interface TransportData {
-  date: Date;
-  agency: string;
+/** Calendar and clock values printed by T-Mobilitat, independent of the device time zone. */
+export interface Validation {
+  date: string;
+  time: string;
   station: string;
-  operation: string;
+  agency: string;
+  transaction?: string;
+  stage?: number;
+}
+
+export interface ImportResult {
+  entries: Validation[];
+  failed: number;
+  ignored: number;
+  invalid: number;
+}
+
+export interface Ranking {
+  name: string;
+  count: number;
 }
 
 export interface TransportSummary {
-  totalValidations: number;
-  topStations: Array<{
-    station: string;
-    count: number;
-  }>;
-  topAgencies: Array<{
-    agency: string;
-    count: number;
-  }>;
-  validationsByDay: Array<{
-    date: string;
-    count: number;
-  }>;
+  total: number;
+  first: Validation;
+  last: Validation;
+  activeDays: number;
+  days: Map<string, number>;
+  records: string[];
+  streak: { start: string; end: string; length: number };
+  stations: Ranking[];
+  agencies: Ranking[];
+  hours: number[];
+  weekdays: number[];
+  months: Ranking[];
+  knownStages: number;
+  transfers: number;
+  maxStage: number;
+  unknownAgencies: number;
+  unknownStations: number;
 }
