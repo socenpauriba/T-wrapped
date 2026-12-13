@@ -18,7 +18,9 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { parseWorkbook, parseExcelFile } = await server.ssrLoadModule('/src/utils/excelParser.ts');
+const { parseWorkbook, parseExcelFile, MAX_FILE_BYTES } = await server.ssrLoadModule(
+  '/src/utils/excelParser.ts'
+);
 const { analyzeTransportData, mergeValidations } = await server.ssrLoadModule(
   '/src/utils/analyzeData.ts'
 );
@@ -120,6 +122,25 @@ test('Rebutja fitxers buits, extensions alienes, llibres sense capçalera i sort
       ),
     /entrades vàlides/
   );
+});
+
+test('Rebutja fitxers malmesos, massa grans i sense entrades amb un error clar', async () => {
+  const corrupt = new TextEncoder().encode('això no és un Excel').buffer;
+  assert.throws(() => parseWorkbook(corrupt), /No hem pogut obrir|columnes/);
+  assert.throws(() => parseWorkbook(new ArrayBuffer(0)), /buit/);
+  await assert.rejects(
+    parseExcelFile({ name: 'gran.xlsx', size: MAX_FILE_BYTES + 1 }),
+    /massa gran/
+  );
+  await assert.rejects(
+    parseExcelFile({
+      name: 'renomenat.xlsx',
+      size: corrupt.byteLength,
+      arrayBuffer: async () => corrupt,
+    }),
+    /No hem pogut obrir|columnes/
+  );
+  assert.throws(() => parseWorkbook(workbook([header])), /No hi ha entrades vàlides/);
 });
 
 test('Combina trams en qualsevol ordre i admet números de transacció reutilitzats', () => {
