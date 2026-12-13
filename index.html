@@ -1,19 +1,79 @@
 <!doctype html>
-<html lang="ca-ES">
+<html lang="ca">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="https://t-mobilitat.atm.cat/o/t-mobilitat72-theme/images/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>T-wrapped x Nuvol.cat</title>
-    <meta property="og:title" content="T-wrapped 🚇 | Estadístiques del teu ús del transport públic" />
-    <meta property="og:description" content="Descobreix les teves estadístiques personalitzades d'ús del transport públic amb T-wrapped. Top estacions, operadors més utilitzats, exportació d'imatges i molt més!" />
-    <meta property="og:url" content="https://t-wrapped.nuvol.cat" />
+    <title>T-Wrapped | El teu any amb la T-Mobilitat</title>
+    <meta
+      name="description"
+      content="Descobreix quantes vegades has validat la T-Mobilitat, quines parades freqüentes i a quines hores viatges. Crea el teu resum de l’any i comparteix-lo."
+    />
+    <link rel="canonical" href="https://t-wrapped.nuvol.cat/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#a4f3d5" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/archivo.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <meta property="og:site_name" content="T-Wrapped" />
+    <meta property="og:title" content="T-Wrapped | El teu any amb la T-Mobilitat" />
+    <meta
+      property="og:description"
+      content="Descobreix quines parades i quins horaris repeteixes més amb la teva T-Mobilitat. Crea el teu resum de l’any i comparteix-lo."
+    />
+    <meta property="og:url" content="https://t-wrapped.nuvol.cat/" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ca_ES" />
-    <meta property="og:site_name" content="T-Wrapped" />
+    <meta property="og:image" content="https://t-wrapped.nuvol.cat/t-wrapped.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="El teu any en moviment. Una targeta verda de T-Wrapped sobre una espiral de color llima."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="T-Wrapped | El teu any amb la T-Mobilitat" />
+    <meta
+      name="twitter:description"
+      content="Descobreix quines parades i quins horaris repeteixes més amb la teva T-Mobilitat. Crea el teu resum de l’any i comparteix-lo."
+    />
+    <meta name="twitter:image" content="https://t-wrapped.nuvol.cat/t-wrapped.png" />
+    <meta
+      name="twitter:image:alt"
+      content="El teu any en moviment. Una targeta verda de T-Wrapped sobre una espiral de color llima."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "T-Wrapped",
+        "url": "https://t-wrapped.nuvol.cat/",
+        "image": "https://t-wrapped.nuvol.cat/t-wrapped.png",
+        "inLanguage": "ca",
+        "description": "Crea un resum anual dels viatges en transport públic a partir de l’històric de validacions de la T-Mobilitat.",
+        "creator": {
+          "@type": "Person",
+          "name": "Pau Riba",
+          "url": "https://www.linkedin.com/in/pau-riba-queijas/"
+        },
+        "contributor": {
+          "@type": "Organization",
+          "name": "Nuvol.cat",
+          "url": "https://nuvol.cat"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript
+      >Activa el JavaScript per crear el teu Wrapped amb les dades dels teus viatges.</noscript
+    >
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

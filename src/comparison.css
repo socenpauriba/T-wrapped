@@ -1,0 +1,506 @@
+.comparison-visual {
+  min-width: 0;
+  width: 100%;
+}
+.comparing:not(.story-end, .story-community) .frame {
+  padding-block: 2.8vh;
+}
+.table-tip {
+  display: none;
+}
+.history-table {
+  touch-action: pan-x pan-y pinch-zoom;
+}
+.compare-spread .copy h1.winning-year {
+  margin-left: -0.035em;
+  font-size: clamp(110px, min(17vw, 29vh), 350px);
+  line-height: 0.88;
+  letter-spacing: -0.055em;
+}
+.compare-spread .copy .change-note {
+  margin-top: 14px;
+}
+.comparison-visual .comparison-period {
+  margin-top: clamp(18px, 3.5vh, 40px);
+  font-size: clamp(16px, 1.3vw, 24px);
+  line-height: 1.33;
+  font-weight: 530;
+  text-wrap: pretty;
+}
+.metric-switch {
+  display: inline-flex;
+  border: 1.5px solid;
+  border-radius: 999px;
+  max-width: 100%;
+  padding: 3px;
+  font-size: clamp(15px, 1.35vw, 22px);
+}
+.metric-switch button {
+  min-height: 44px;
+  padding-inline: 1.15em;
+  border-radius: inherit;
+  line-height: 1.1;
+}
+.metric-switch button[aria-pressed='true'] {
+  color: var(--surface);
+  background: var(--text);
+  outline-color: var(--text);
+}
+.metric-switch button[aria-pressed='false']:hover {
+  text-decoration: underline;
+}
+.year-bars,
+.year-rhythms,
+.station-track {
+  list-style: none;
+  padding: 0;
+}
+.year-bars li {
+  margin-top: clamp(16px, 3.5vh, 50px);
+}
+.comparison-label {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.comparison-label strong,
+.comparison-label b,
+.station-track strong {
+  font-size: clamp(32px, 3.8vw, 76px);
+  font-stretch: 87%;
+  font-weight: 870;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.comparison-label b {
+  margin-left: auto;
+}
+.comparison-label span {
+  font-size: clamp(16px, 1.3vw, 24px);
+}
+.bar-track {
+  height: clamp(22px, 4.4vh, 62px);
+  border-radius: 100px;
+  margin-top: 9px;
+  background: #061d1a26;
+}
+.bar-track > div {
+  height: 100%;
+  background: var(--pine);
+  border-radius: inherit;
+  transform-origin: left center;
+  animation: year-grow 0.9s cubic-bezier(0.18, 0.82, 0.22, 1) both;
+}
+.year-bars [data-best='true'] .bar-track > div {
+  background: var(--ink);
+  position: relative;
+}
+.year-bars [data-best='true'] .bar-track > div::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  inset-block: 4px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--orange);
+}
+@keyframes year-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.comparing[data-stopped='true'] :is(.bar-track > div, .station-track li, .rhythm div) {
+  animation: none !important;
+}
+
+.explore-stations {
+  margin-top: clamp(20px, 4vh, 45px);
+  min-height: 52px;
+  font-size: clamp(17px, 1.45vw, 22px);
+}
+.explore-stations:hover {
+  background: var(--mint);
+  color: var(--ink);
+}
+.compare-spread .copy:has(.explore-stations) p:last-of-type {
+  font-size: clamp(18px, 1.65vw, 30px);
+  font-weight: 470;
+}
+.comparison-visual h2 {
+  font-size: clamp(21px, 2.1vw, 38px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-bottom: clamp(15px, 4vh, 50px);
+}
+.station-track {
+  --rail: clamp(26px, 3.6vw, 65px);
+  --line: clamp(6px, 0.78vw, 14px);
+}
+.station-track li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.45fr) minmax(0, 1fr);
+  gap: 4%;
+  padding: clamp(14px, 2.8vh, 38px) 0 clamp(14px, 2.8vh, 38px) calc(var(--rail) * 1.55);
+  align-items: center;
+}
+.station-track li::before,
+.station-track li::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--rail) / 2);
+  transform: translateX(-50%);
+  background: var(--lime);
+}
+.station-track li::before {
+  width: var(--line);
+  inset-block: 0;
+}
+.station-track li:first-child::before {
+  top: 50%;
+}
+.station-track li:last-child::before {
+  bottom: 50%;
+}
+.station-track li::after {
+  top: calc(50% - var(--rail) / 2);
+  width: var(--rail);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  background: var(--ink);
+  border: var(--line) solid var(--lime);
+  border-radius: 50%;
+}
+.station-track li:last-child::after {
+  background: var(--orange);
+}
+.station-track strong {
+  color: var(--lime);
+  font-size: clamp(28px, 3.2vw, 66px);
+}
+.station-track b {
+  display: block;
+  line-height: 1.06;
+  font-size: clamp(22px, 2.4vw, 47px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  font-stretch: 92%;
+}
+.station-track span {
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(16px, 1.38vw, 26px);
+}
+.story .station-history {
+  width: min(820px, calc(100% - 24px));
+}
+.story .station-history .guide {
+  font-size: clamp(15px, 1.3vw, 20px);
+}
+.story .station-history select {
+  appearance: auto;
+  max-width: 100%;
+  padding: 0 10px;
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--mint);
+  font-size: 1em;
+  margin: 18px 0 10px;
+}
+.history-table {
+  overflow: auto;
+  max-height: 47svh;
+  margin-block: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.history-table table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: right;
+  font-size: clamp(15px, 1.25vw, 19px);
+}
+.history-table :is(td, th) {
+  padding: 10px 8px;
+  border-bottom: 1px solid #004d453d;
+}
+.history-table th {
+  position: sticky;
+  background: var(--paper);
+  z-index: 1;
+}
+.history-table th:first-child {
+  left: 0;
+  padding-left: 0;
+  text-align: left;
+  min-width: 100px;
+  max-width: 200px;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+.history-table thead th {
+  top: 0;
+  background: var(--paper);
+  color: var(--pine);
+  border-bottom: 2px solid;
+}
+.history-table thead th:first-child {
+  z-index: 2;
+}
+.history-note {
+  font-size: 0.9em;
+}
+
+.routine-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.time-range {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.time-range svg {
+  position: absolute;
+  pointer-events: none;
+  right: 2px;
+}
+.story .time-range select {
+  appearance: none;
+  border: 0;
+  border-bottom: 2px solid;
+  border-radius: 0;
+  min-height: 44px;
+  padding: 0 22px 0 0;
+  background: transparent;
+  font-size: clamp(16px, 1.35vw, 24px);
+  font-weight: 700;
+}
+.year-rhythms li {
+  margin-top: clamp(16px, 3.8vh, 70px);
+}
+.year-rhythms .comparison-label b {
+  font-size: clamp(20px, 2vw, 42px);
+  text-align: right;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.rhythm {
+  cursor: pointer;
+  display: flex;
+  height: clamp(44px, 8.5vh, 130px);
+  margin-top: 8px;
+  align-items: flex-end;
+  gap: 0.65%;
+}
+.rhythm div {
+  flex: 1;
+  border-radius: 100px;
+  background: var(--ink);
+  opacity: 0.56;
+  transform-origin: bottom;
+  animation: grow 0.58s both cubic-bezier(0.15, 0.83, 0.3, 1);
+}
+.rhythm [data-active='true'] {
+  background: var(--ink);
+  opacity: 1;
+}
+.rhythm-axis {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  margin-top: 6px;
+  font-size: clamp(13px, 1.1vw, 19px);
+}
+.rhythm-axis[data-days='true'] span {
+  flex: 1;
+  text-align: center;
+}
+.rhythm-axis[data-days='true'] {
+  gap: 0.65%;
+}
+.compare-again {
+  min-height: 44px;
+  font-size: clamp(17px, 1.4vw, 22px);
+  color: var(--lime);
+  margin-bottom: 6px;
+}
+.compare-again:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+.customize:has(.compare-again) .final-credit {
+  margin-top: 14px;
+}
+.customize:has(.compare-again) .save {
+  margin-block: 12px;
+}
+.customize:has(.compare-again) h1 {
+  font-size: clamp(42px, 5.7vw, 100px);
+}
+@media (max-width: 850px) {
+  .comparing .frame {
+    padding-block: 20px;
+  }
+  .compare-spread {
+    gap: clamp(22px, 4vh, 40px);
+  }
+  .compare-spread .copy h1.winning-year {
+    font-size: clamp(84px, 28vw, 152px);
+  }
+  .compare-spread .copy h1.routine-title {
+    font-size: clamp(44px, 12.5vw, 70px);
+  }
+  .compare-spread .copy .change-note {
+    margin-top: 6px;
+  }
+  .comparison-visual .comparison-period {
+    margin-top: 16px;
+  }
+  .comparison-label strong,
+  .comparison-label b {
+    font-size: clamp(26px, 7vw, 42px);
+  }
+  .year-bars li,
+  .year-rhythms li {
+    margin-top: 18px;
+  }
+  .bar-track {
+    height: clamp(20px, 3.5svh, 32px);
+    margin-top: 6px;
+  }
+  .metric-switch button {
+    padding-inline: 1em;
+  }
+  .station-track li {
+    padding-block: 14px;
+    grid-template-columns: minmax(0, 0.4fr) minmax(0, 1fr);
+  }
+  .station-track b {
+    font-size: clamp(20px, 5.5vw, 27px);
+  }
+  .station-track span {
+    margin-top: 4px;
+  }
+  .comparison-visual h2 {
+    margin-bottom: 10px;
+  }
+  .explore-stations {
+    min-height: 44px;
+    margin-top: 14px;
+  }
+  .rhythm {
+    height: clamp(32px, 6.1svh, 60px);
+    margin-top: 4px;
+  }
+  .year-rhythms .comparison-label b {
+    font-size: 18px;
+  }
+  .comparing .poster {
+    width: clamp(162px, 20svh, 230px);
+  }
+  .customize:has(.compare-again) h1 {
+    font-size: 34px;
+  }
+  .customize:has(.compare-again) .save {
+    margin: 4px 0;
+  }
+  .customize:has(.compare-again) .again {
+    gap: 8px 18px;
+  }
+  .compare-again {
+    font-size: 16px;
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 500px) {
+  .table-tip {
+    display: inline;
+  }
+  .comparing .story-header {
+    gap: 6px;
+  }
+  .comparing .story-caption {
+    gap: 6px;
+  }
+  .metric-switch {
+    font-size: 14px;
+  }
+  .metric-switch button {
+    padding-inline: 13px;
+    min-height: 40px;
+  }
+  .time-range {
+    font-size: 15px;
+  }
+  .history-table :is(td, th) {
+    padding: 9px 5px;
+  }
+  .history-table table {
+    font-size: 14px;
+  }
+  .history-table th:first-child {
+    min-width: 92px;
+  }
+  .comparing.question .answers {
+    gap: 9px;
+  }
+  .comparing.question .answers button {
+    padding-block: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .story-controls .back {
+    gap: 8px;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .story-controls .forward {
+    font-size: 15px;
+    padding-inline: 14px;
+  }
+  .metric-switch button {
+    padding-inline: 10px;
+  }
+  .comparing .story-header .tools {
+    margin-right: -12px;
+  }
+  .routine-tools {
+    gap: 6px;
+  }
+  .routine-tools .metric-switch button {
+    padding-inline: 8px;
+  }
+  .time-range select {
+    max-width: 126px;
+  }
+  .compare-again {
+    font-size: 15px;
+  }
+}
+@media (min-width: 851px) and (max-height: 840px) {
+  .year-rhythms li {
+    margin-top: 2.5vh;
+  }
+  .year-rhythms .comparison-label strong {
+    font-size: min(3.8vw, 5.2vh);
+  }
+  .rhythm {
+    height: 7.25vh;
+  }
+  .comparison-visual .comparison-period {
+    margin-top: 2.4vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar-track > div,
+  .rhythm div {
+    animation: none !important;
+  }
+}

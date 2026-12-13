@@ -1,50 +1,47 @@
-import { useState, useCallback } from 'react';
-import { TransportSummary } from '../types/transport';
-import { parseExcelFile } from '../utils/excelParser';
-import { analyzeTransportData } from '../utils/analyzeData';
-import { validateExcelFile } from '../utils/validation';
+import { useMemo, useRef, useState } from 'react';
+import { mergeValidations } from '../utils/analyzeData';
+import { splitYears } from '../utils/years';
+import type { ImportResult } from '../types/transport';
 
-interface UseTransportDataReturn {
-  summary: TransportSummary | null;
-  loading: boolean;
-  error: string | null;
-  handleFileSelect: (file: File) => Promise<void>;
-  resetData: () => void;
-  setError: (error: string | null) => void;
-}
+export type Upload = { id: number; name: string; result?: ImportResult; error?: string };
 
-export const useTransportData = (): UseTransportDataReturn => {
-  const [summary, setSummary] = useState<TransportSummary | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export function useTransportData() {
+  const [files, setFiles] = useState<Upload[]>([]);
+  const nextId = useRef(0);
 
-  const handleFileSelect = useCallback(async (file: File) => {
-    setLoading(true);
-    setError(null);
-    try {
-      validateExcelFile(file);
-      const data = await parseExcelFile(file);
-      const analyzedData = analyzeTransportData(data);
-      setSummary(analyzedData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error inesperat processant el fitxer');
-      console.error(err);
-    } finally {
-      setLoading(false);
+  const addFiles = async (input: FileList | File[]) => {
+    const batch = Array.from(input, (file) => ({ file, id: ++nextId.current, name: file.name }));
+    setFiles((prev) => prev.concat(batch.map(({ name, id }) => ({ name, id }))));
+    for (const { file, id } of batch) {
+      let update: Partial<Upload>;
+      try {
+        const { parseExcelFile } = await import('../utils/excelParser');
+        update = { result: await parseExcelFile(file) };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        update = {
+          error: /^(Tria |No |El |Falten )/.test(message)
+            ? message
+            : 'No hem pogut obrir el fitxer. Torna’l a descarregar en format Excel.',
+        };
+      }
+      setFiles((prev) => prev.map((item) => (item.id === id ? { ...item, ...update } : item)));
     }
-  }, []);
+  };
 
-  const resetData = useCallback(() => {
-    setSummary(null);
-    setError(null);
-  }, []);
+  const merged = useMemo(
+    () => mergeValidations(files.map((item) => item.result?.entries ?? [])),
+    [files]
+  );
+  const years = useMemo(() => splitYears(merged.entries), [merged.entries]);
 
   return {
-    summary,
-    loading,
-    error,
-    handleFileSelect,
-    resetData,
-    setError
+    files,
+    addFiles,
+    ...merged,
+    years,
+    busy: files.some((item) => !item.result && !item.error),
+    remove: (id: number) => setFiles((prev) => prev.filter((item) => item.id !== id)),
+    clear: () => setFiles([]),
   };
-};
+}
