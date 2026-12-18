@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Check, Copy, Share2, X } from 'lucide-react';
-import { canShareFiles, shareDataForFiles } from '../utils/share';
+import { canShareFiles, isAbortError, shareDataForFiles } from '../utils/share';
 
 type Props = {
   file?: File;
@@ -37,7 +37,7 @@ export function ShareButton({ file, className = '', disabled, onFailure }: Props
         );
         return;
       } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') return;
+        if (isAbortError(error)) return;
         onFailure?.();
         return;
       } finally {
@@ -54,7 +54,7 @@ export function ShareButton({ file, className = '', disabled, onFailure }: Props
         });
         return;
       } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') return;
+        if (isAbortError(error)) return;
       } finally {
         setSharing(false);
       }

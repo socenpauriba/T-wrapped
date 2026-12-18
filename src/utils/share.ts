@@ -1,3 +1,13 @@
+/** DOMException is not always `instanceof Error`; check the name only. */
+export function isAbortError(error: unknown) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name: unknown }).name === 'AbortError'
+  );
+}
+
 /** True when this browser will hand these File objects to the OS share sheet. */
 export function canShareFiles(files: File[]) {
   if (typeof window !== 'undefined' && window.isSecureContext === false) return false;
