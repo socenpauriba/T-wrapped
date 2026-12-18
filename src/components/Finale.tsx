@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowLeftRight, Check, Download, RefreshCw } from 'lucide-re
 import type { Wrapped } from '../utils/years';
 import { makePoster, posters } from '../utils/imageExport';
 import { quantity, validations, yearRange } from '../utils/dates';
+import { canShareFiles } from '../utils/share';
 import { ShareButton } from './ShareButton';
 import { Credit } from './Brand';
 
@@ -62,13 +63,8 @@ export function Finale({
       .then((file) => {
         if (!current) return;
         url = URL.createObjectURL(file);
-        let canShare = false;
-        try {
-          canShare = !!navigator.share && !!navigator.canShare?.({ files: [file] });
-        } catch {
-          canShare = false;
-        }
-        setResult({ file, url, canShare, key });
+        // Firefox / DuckDuckGo often share links but not files — gate before the tap.
+        setResult({ file, url, canShare: canShareFiles([file]), key });
       })
       .catch(() => {
         if (current)
