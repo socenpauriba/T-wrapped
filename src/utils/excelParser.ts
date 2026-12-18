@@ -2,10 +2,20 @@ import { read, utils, SSF } from 'xlsx';
 import type { ImportResult } from '../types/transport';
 import { isoDay, two } from './dates';
 
-// A full year of validations is a few MB at most; reject anything far larger
-// before the parser tries to load it into memory.
+// Rebutja fitxers de més de 25MB per evitar que el parser ho carregui a memòria
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_ROWS = 200_000;
+const OPEN_ERROR = 'No hem pogut obrir el fitxer. Torna’l a baixar del web de la T-Mobilitat.';
+
+function isExcelBuffer(buffer: ArrayBuffer) {
+  if (buffer.byteLength < 4) return false;
+  const bytes = new Uint8Array(buffer);
+  // .xlsx is a ZIP; .xls is an OLE compound document
+  return (
+    (bytes[0] === 0x50 && bytes[1] === 0x4b) ||
+    (bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0)
+  );
+}
 
 function normalize(cell: unknown) {
   return String(cell ?? '')
@@ -86,13 +96,19 @@ function namedStop(value: string) {
 
 export function parseWorkbook(buffer: ArrayBuffer): ImportResult {
   if (!buffer.byteLength) throw new Error('El fitxer és buit. Torna’l a descarregar.');
+  if (!isExcelBuffer(buffer)) throw new Error(OPEN_ERROR);
   let workbook;
   try {
-    workbook = read(buffer, { type: 'array', sheets: 0, cellFormula: false, cellHTML: false });
+    // Read one row past the limit so we can reject overflow instead of truncating silently.
+    workbook = read(buffer, {
+      type: 'array',
+      sheets: 0,
+      cellFormula: false,
+      cellHTML: false,
+      sheetRows: MAX_ROWS + 1,
+    });
   } catch {
-    throw new Error(
-      'No hem pogut obrir el fitxer. Pot estar malmès; torna’l a descarregar en format Excel.'
-    );
+    throw new Error(OPEN_ERROR);
   }
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet) throw new Error('El llibre és buit.');
@@ -151,7 +167,7 @@ export async function parseExcelFile(file: File) {
   if (file.size === 0) throw new Error('El fitxer és buit. Torna’l a descarregar.');
   if (file.size > MAX_FILE_BYTES)
     throw new Error(
-      'El fitxer és massa gran. Descarrega l’històric en períodes més curts, com recomana la guia.'
+      'El fitxer és massa gran. Descarrega l’històric en períodes més curts.'
     );
   return parseWorkbook(await file.arrayBuffer());
 }

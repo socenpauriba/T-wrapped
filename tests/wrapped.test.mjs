@@ -126,7 +126,7 @@ test('Rebutja fitxers buits, extensions alienes, llibres sense capçalera i sort
 
 test('Rebutja fitxers malmesos, massa grans i sense entrades amb un error clar', async () => {
   const corrupt = new TextEncoder().encode('això no és un Excel').buffer;
-  assert.throws(() => parseWorkbook(corrupt), /No hem pogut obrir|columnes/);
+  assert.throws(() => parseWorkbook(corrupt), /No hem pogut obrir/);
   assert.throws(() => parseWorkbook(new ArrayBuffer(0)), /buit/);
   await assert.rejects(
     parseExcelFile({ name: 'gran.xlsx', size: MAX_FILE_BYTES + 1 }),
@@ -138,9 +138,24 @@ test('Rebutja fitxers malmesos, massa grans i sense entrades amb un error clar',
       size: corrupt.byteLength,
       arrayBuffer: async () => corrupt,
     }),
-    /No hem pogut obrir|columnes/
+    /No hem pogut obrir/
   );
   assert.throws(() => parseWorkbook(workbook([header])), /No hi ha entrades vàlides/);
+});
+
+test('Rebutja un CSV renomenat a .xlsx encara que tingui les columnes esperades', async () => {
+  const csv = new TextEncoder().encode(
+    'Date,Agency,Operation,Fixed Equipment\n30/03/2025 00:05,TB,Entry validation,Sud\n'
+  ).buffer;
+  assert.throws(() => parseWorkbook(csv), /No hem pogut obrir/);
+  await assert.rejects(
+    parseExcelFile({
+      name: 'historial.xlsx',
+      size: csv.byteLength,
+      arrayBuffer: async () => csv,
+    }),
+    /No hem pogut obrir/
+  );
 });
 
 test('Combina trams en qualsevol ordre i admet números de transacció reutilitzats', () => {
