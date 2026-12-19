@@ -18,7 +18,9 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { parseWorkbook, parseExcelFile } = await server.ssrLoadModule('/src/utils/excelParser.ts');
+const { parseWorkbook, parseExcelFile, MAX_FILE_BYTES } = await server.ssrLoadModule(
+  '/src/utils/excelParser.ts'
+);
 const { analyzeTransportData, mergeValidations } = await server.ssrLoadModule(
   '/src/utils/analyzeData.ts'
 );
@@ -119,6 +121,40 @@ test('Rebutja fitxers buits, extensions alienes, llibres sense capçalera i sort
         workbook([header, [2, '01/01/2026 10:00', 'TB', 'Validació de sortida', 'Nord']])
       ),
     /entrades vàlides/
+  );
+});
+
+test('Rebutja fitxers malmesos, massa grans i sense entrades amb un error clar', async () => {
+  const corrupt = new TextEncoder().encode('això no és un Excel').buffer;
+  assert.throws(() => parseWorkbook(corrupt), /No hem pogut obrir/);
+  assert.throws(() => parseWorkbook(new ArrayBuffer(0)), /buit/);
+  await assert.rejects(
+    parseExcelFile({ name: 'gran.xlsx', size: MAX_FILE_BYTES + 1 }),
+    /massa gran/
+  );
+  await assert.rejects(
+    parseExcelFile({
+      name: 'renomenat.xlsx',
+      size: corrupt.byteLength,
+      arrayBuffer: async () => corrupt,
+    }),
+    /No hem pogut obrir/
+  );
+  assert.throws(() => parseWorkbook(workbook([header])), /No hi ha entrades vàlides/);
+});
+
+test('Rebutja un CSV renomenat a .xlsx encara que tingui les columnes esperades', async () => {
+  const csv = new TextEncoder().encode(
+    'Date,Agency,Operation,Fixed Equipment\n30/03/2025 00:05,TB,Entry validation,Sud\n'
+  ).buffer;
+  assert.throws(() => parseWorkbook(csv), /No hem pogut obrir/);
+  await assert.rejects(
+    parseExcelFile({
+      name: 'historial.xlsx',
+      size: csv.byteLength,
+      arrayBuffer: async () => csv,
+    }),
+    /No hem pogut obrir/
   );
 });
 
