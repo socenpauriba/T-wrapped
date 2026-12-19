@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Check, Copy, Share2, X } from 'lucide-react';
+import { canShareFiles, isAbortError, shareDataForFiles } from '../utils/share';
 
 type Props = {
   file?: File;
@@ -8,27 +9,57 @@ type Props = {
   onFailure?: () => void;
 };
 
+const SITE_URL = 'https://t-wrapped.nuvol.cat/';
+
 export function ShareButton({ file, className = '', disabled, onFailure }: Props) {
   const fallback = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
-  const url = 'https://t-wrapped.nuvol.cat/';
+  const [sharing, setSharing] = useState(false);
+
+  const shareImage = !!file && canShareFiles([file]);
+  const label = shareImage ? 'Comparteix la imatge' : 'Comparteix l’enllaç';
 
   async function share() {
-    if (navigator.share) {
+    if (sharing) return;
+
+    if (shareImage && file) {
+      setSharing(true);
       try {
         await navigator.share(
-          file
-            ? { files: [file], title: 'El meu T-Wrapped' }
-            : { url, title: 'T-Wrapped | El teu any amb la T-Mobilitat' }
+          shareDataForFiles([file], {
+            title: 'El meu T-Wrapped',
+            // Link inside the text: several targets drop `url` when
+            // files are attached, but keep the text with the image.
+            text: `El meu any amb la T-Mobilitat: ${SITE_URL}`,
+          })
         );
         return;
       } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') return;
+        if (isAbortError(error)) return;
+        onFailure?.();
+        return;
+      } finally {
+        setSharing(false);
       }
     }
-    if (file) return onFailure?.();
+
+    if (typeof navigator.share === 'function') {
+      setSharing(true);
+      try {
+        await navigator.share({
+          url: SITE_URL,
+          title: 'T-Wrapped | El teu any amb la T-Mobilitat',
+        });
+        return;
+      } catch (error) {
+        if (isAbortError(error)) return;
+      } finally {
+        setSharing(false);
+      }
+    }
+
     setCopied(false);
     setManual(false);
     fallback.current?.showModal();
@@ -37,7 +68,7 @@ export function ShareButton({ file, className = '', disabled, onFailure }: Props
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(SITE_URL);
       setCopied(true);
     } catch {
       input.current?.select();
@@ -45,19 +76,18 @@ export function ShareButton({ file, className = '', disabled, onFailure }: Props
     }
   }
 
-  const label = file ? 'Comparteix la imatge' : 'Comparteix l’enllaç';
   return (
     <>
       <button
         className={`share-button ${className}`}
         aria-label={label}
-        disabled={disabled}
+        disabled={disabled || sharing}
         onClick={share}
       >
         <Share2 size={19} />
-        <span>{className && !file ? label : 'Comparteix'}</span>
+        <span>{className && !shareImage ? label : 'Comparteix'}</span>
       </button>
-      {!file && (
+      {!shareImage && (
         <dialog
           className="share-dialog"
           ref={fallback}
@@ -79,7 +109,7 @@ export function ShareButton({ file, className = '', disabled, onFailure }: Props
             <input
               ref={input}
               aria-label="Enllaç a T-Wrapped"
-              value={url}
+              value={SITE_URL}
               readOnly
               onClick={(event) => event.currentTarget.select()}
             />
