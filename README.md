@@ -37,6 +37,7 @@ Si tries l’any en curs, posa la data d’avui com a data final de l’últim p
 
 ## T-Wrapped als mitjans
 
+- **El Periódico** (19/12/2026). [T-Wrapped 2026, el resum dels teus viatges amb la T-Mobilitat](https://www.elperiodico.com/es/barcelona/20261219/t-wrapped-2026-spotify-wrapped-t-mobilitat-barcelona-metro-bus-tren-137469349).
 - **Versió RAC1** (14/12/2026). [Entrevista a Pau Riba](https://pod.enacast.com/c/versio-rac1/dilluns-141226-15-h) sobre l’origen del projecte i la privacitat de les dades, a partir del minut 51:17.
 - **Time Out Barcelona** (13/12/2024). [Com descobrir les parades on més has validat](https://www.timeout.cat/barcelona/ca/noticies/el-wrapped-del-transport-el-resum-que-et-diu-els-trajectes-que-fas-mes-i-les-teves-parades-favorites-121324).
 - **RAC1** (12/12/2024). [Més de 30.000 persones van fer servir T-Wrapped els tres primers dies](https://www.rac1.cat/tecnologia/20241212/218754/resum-any-teus-viatges-transport-public-descobreix-t-wrapped.html).
